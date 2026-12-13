@@ -1,0 +1,21 @@
+name: Close temporary download
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  close:
+    if: github.event.release.tag_name == 'v1.5.0-beta.5'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Remove the temporary release ten minutes after publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISHED: ${{ github.event.release.published_at }}
+          RELEASE_ID: ${{ github.event.release.id }}
+        run: |
+          remaining=$(( $(date -d "$PUBLISHED" +%s) + 600 - $(date +%s) ))
+          if (( remaining > 0 )); then sleep "$remaining"; fi
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
